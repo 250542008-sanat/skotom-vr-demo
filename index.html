@@ -13,8 +13,8 @@
     canvas { display: block; width: 100vw; height: 100vh; }
     #overlay { position: fixed; inset: 0; background: rgba(10, 12, 16, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 18px; z-index: 20; text-align: center; }
     #overlay h1 { font-size: 19px; font-weight: 700; color: #38bdf8; }
-    #overlay p { font-size: 12.5px; color: #cbd5e1; max-width: 460px; line-height: 1.4; }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; width: 100%; max-width: 460px; background: rgba(255,255,255,0.06); padding: 12px 14px; border-radius: 12px; text-align: left; }
+    #overlay p { font-size: 12.5px; color: #cbd5e1; max-width: 470px; line-height: 1.4; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; width: 100%; max-width: 470px; background: rgba(255,255,255,0.06); padding: 12px 14px; border-radius: 12px; text-align: left; }
     .control-item { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #e2e8f0; }
     .control-item input[type="range"] { width: 100%; accent-color: #38bdf8; }
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
@@ -38,19 +38,19 @@
   <button id="settingsBtn">Ayarlar</button>
 
   <div id="overlay">
-    <h1>Skotom Dinamik Görüş Haritalama (VR)</h1>
+    <h1>Skotom PRL Kemer Haritalama (VR)</h1>
     <p>
-      <b>Gerçek Hasta Modu:</b> Yapay siyah maske olmadan, merkez pikselleri dışa iten saf optik haritalama ve kontrast desteği.<br/>
-      <b>Jüri A/B Demo:</b> Her 4 saniyede bir Skotom ↔ Düzeltme geçişi. Ekrana dokunarak tüm modlar arası geçebilirsiniz.
+      <b>Gerçek Hasta (Okuma) Modu:</b> Harfleri parçalamadan üstteki sağlam retinaya (PRL) net kavisle taşır.<br/>
+      <b>Jüri A/B Demo:</b> Her 4 saniyede bir Skotom (okunamıyor) ↔ PRL Kemer Düzeltme (okunuyor) geçişi yapar.
     </p>
     <div class="controls">
-      <label class="control-item"><span>Skotom / İtme Şiddeti: <b id="valRadius">0.12</b></span><input id="inpRadius" type="range" min="0.05" max="0.24" step="0.01" value="0.12" /></label>
-      <label class="control-item"><span>Bükme Alanı: <b id="valSpread">2.8x</b></span><input id="inpSpread" type="range" min="1.6" max="4.0" step="0.1" value="2.8" /></label>
+      <label class="control-item"><span>Skotom Yarıçapı: <b id="valRadius">0.12</b></span><input id="inpRadius" type="range" min="0.06" max="0.20" step="0.01" value="0.12" /></label>
+      <label class="control-item"><span>Kemer Genişliği: <b id="valSpread">1.9x</b></span><input id="inpSpread" type="range" min="1.2" max="3.0" step="0.1" value="1.9" /></label>
       <label class="control-item"><span>Zoom: <b id="valZoom">1.0x</b></span><input id="inpZoom" type="range" min="0.8" max="2.0" step="0.05" value="1.0" /></label>
       <label class="control-item"><span>IPD Kaydırma: <b id="valIpd">0.00</b></span><input id="inpIpd" type="range" min="-0.06" max="0.06" step="0.005" value="0.00" /></label>
     </div>
     <div class="btn-row">
-      <button id="startPatientBtn" class="primary">Gerçek Hasta Modu</button>
+      <button id="startPatientBtn" class="primary">Gerçek Hasta (PRL Okuma)</button>
       <button id="startDemoBtn" class="secondary">Jüri A/B Demo Modu</button>
     </div>
     <div id="errorMsg"></div>
@@ -74,8 +74,7 @@
     const inpZoom = document.getElementById("inpZoom");
     const inpIpd = document.getElementById("inpIpd");
 
-    // mode: 0=Normal, 1=Skotom Simülasyonu, 2=Jüri A/B Düzeltme, 3=Gerçek Hasta Modu
-    const state = { running: false, streamStarted: false, mode: 3, radius: 0.12, spread: 2.8, zoom: 1.0, ipdShift: 0.0, autoDemo: false, lastAutoSwitch: 0 };
+    const state = { running: false, streamStarted: false, mode: 3, radius: 0.12, spread: 1.9, zoom: 1.0, ipdShift: 0.0, autoDemo: false, lastAutoSwitch: 0 };
 
     function syncInputs() {
       state.radius = parseFloat(inpRadius.value);
@@ -93,9 +92,9 @@
     function updateBadges() {
       const labels = [
         { text: "MOD 0: NORMAL GÖRÜŞ", cls: "badge normal" },
-        { text: "MOD 1: SKOTOM SİMÜLASYONU", cls: "badge scotoma" },
-        { text: "MOD 2: JÜRİ A/B DÜZELTME", cls: "badge remap" },
-        { text: "MOD 3: GERÇEK HASTA MODU", cls: "badge patient" }
+        { text: "MOD 1: SKOTOM (OKUNAMIYOR)", cls: "badge scotoma" },
+        { text: "MOD 2: PRL KEMER DÜZELTME", cls: "badge remap" },
+        { text: "MOD 3: GERÇEK HASTA (PRL OKUMA)", cls: "badge patient" }
       ];
       const cur = labels[state.mode];
       badgeL.textContent = cur.text; badgeL.className = cur.cls;
@@ -124,28 +123,17 @@
         d.x *= uEyeAspect;
         float r = length(d);
         float rS = uRadius;
-        float rOut = min(0.56, rS * uSpread);
         vec2 mappedUv = vUv;
 
-        // MOD 2: Jüri A/B Düzeltme (Kör nokta dışı Smoothstep itme)
-        if (uMode == 2 && r >= rS && r < rOut) {
-          float t = (r - rS) / max(rOut - rS, 0.0001);
-          float s = t * t * (3.0 - 2.0 * t);
-          float rSrc = mix(t, s, 0.65) * rOut;
-          vec2 dir = d / max(r, 0.0001);
-          vec2 dSrc = dir * rSrc;
-          mappedUv = center + vec2(dSrc.x / uEyeAspect, dSrc.y);
-        }
-
-        // MOD 3: Gerçek Hasta Modu (Siyah maske YOK, kesintisiz optik merkez itme)
-        if (uMode == 3 && r < rOut) {
-          float t = r / max(rOut, 0.0001);
-          float push = pow(t, 1.0 + rS * 6.5);
-          float s = t * t * (3.0 - 2.0 * t);
-          float rSrc = mix(push, s * t, 0.35) * rOut;
-          vec2 dir = d / max(r, 0.0001);
-          vec2 dSrc = dir * rSrc;
-          mappedUv = center + vec2(dSrc.x / uEyeAspect, dSrc.y);
+        // Yönlü PRL (Kemer) Haritalama:
+        // Merkezdeki metni parçalamadan, en-boy oranını koruyarak kör noktanın üstüne (PRL) taşır.
+        if (uMode == 2 || uMode == 3) {
+          float sigmaX = max(rS * uSpread, 0.08);
+          float hx = exp(-(d.x * d.x) / (2.0 * sigmaX * sigmaX));
+          // Okuma bandında (y: 0.20 - 0.80) dikey esneme = 0 (harf yüksekliği tamamen korunur)
+          float hy = smoothstep(0.02, 0.20, vUv.y) * smoothstep(0.98, 0.80, vUv.y);
+          float shiftY = (rS * 1.45) * hx * hy;
+          mappedUv = vec2(vUv.x, vUv.y + shiftY);
         }
 
         vec2 sampleUv = toVideoUv(mappedUv);
@@ -154,18 +142,18 @@
           color = texture2D(uTex, sampleUv);
         }
 
-        // Gerçek Hasta Modunda okuma kolaylığı için hafif kontrast artırma
+        // Gerçek Hasta (Okuma) Modunda metin netliği için kontrast desteği
         if (uMode == 3) {
-          color.rgb = clamp((color.rgb - 0.5) * 1.18 + 0.5, 0.0, 1.0);
+          color.rgb = clamp((color.rgb - 0.5) * 1.25 + 0.5, 0.0, 1.0);
         }
 
-        // Yalnızca Simülasyon modlarında (Mod 1 ve Mod 2) yapay siyah kör nokta çiz
+        // Yalnızca Jüri Simülasyon modlarında (Mod 1 ve Mod 2) yapay siyah kör nokta göster
         if (uMode == 1 || uMode == 2) {
           float edge = smoothstep(rS - 0.015, rS + 0.008, r);
           color.rgb = mix(vec3(0.08, 0.08, 0.09), color.rgb, edge);
           if (uMode == 2) {
             float ring = smoothstep(0.005, 0.0, abs(r - rS));
-            color.rgb = mix(color.rgb, vec3(0.25, 0.85, 0.45), ring * 0.35);
+            color.rgb = mix(color.rgb, vec3(0.25, 0.85, 0.45), ring * 0.45);
           }
         }
 
