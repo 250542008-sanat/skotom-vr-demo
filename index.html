@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Skotom VR" />
+  <title>Skotom Dinamik Görüş Haritalama - VR Prototip</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; touch-action: manipulation; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #overlay { position: fixed; inset: 0; background: rgba(10, 12, 16, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; z-index: 20; text-align: center; }
+    #overlay h1 { font-size: 20px; font-weight: 700; color: #38bdf8; }
+    #overlay p { font-size: 13px; color: #cbd5e1; max-width: 440px; line-height: 1.45; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; width: 100%; max-width: 440px; background: rgba(255,255,255,0.06); padding: 14px; border-radius: 12px; text-align: left; }
+    .control-item { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #e2e8f0; }
+    .control-item input[type="range"] { width: 100%; accent-color: #38bdf8; }
+    .checkbox-row { grid-column: span 2; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #f8fafc; padding-top: 4px; }
+    button.primary { background: #0284c7; color: #fff; border: none; padding: 13px 28px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .hud-eye { position: fixed; bottom: 14px; width: 50vw; display: flex; justify-content: center; pointer-events: none; z-index: 10; }
+    #hud-left { left: 0; } #hud-right { right: 0; }
+    .badge { background: rgba(0, 0, 0, 0.62); border: 1px solid rgba(255, 255, 255, 0.2); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+    .badge.scotoma { color: #f87171; border-color: rgba(248,113,113,0.5); }
+    .badge.remap { color: #4ade80; border-color: rgba(74,222,128,0.5); }
+    .badge.normal { color: #94a3b8; }
+    #settingsBtn { position: fixed; top: 10px; right: 10px; z-index: 15; background: rgba(0,0,0,0.55); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 6px 10px; font-size: 12px; display: none; }
+    #errorMsg { color: #f87171; font-size: 12px; max-width: 420px; }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas"></canvas>
+  <div id="hud-left" class="hud-eye"><span class="badge normal" id="badgeL">HAZIR</span></div>
+  <div id="hud-right" class="hud-eye"><span class="badge normal" id="badgeR">HAZIR</span></div>
+  <button id="settingsBtn">Ayarlar</button>
+  <div id="overlay">
+    <h1>Skotom Dinamik Görüş Haritalama (VR)</h1>
+    <p>Telefonu yatay çevirip ön kapağı açarak yerleştirin. Ekrana dokunarak veya <b>Boşluk</b> tuşuyla mod değiştirebilirsiniz.</p>
+    <div class="controls">
+      <label class="control-item"><span>Skotom Yarıçapı: <b id="valRadius">0.12</b></span><input id="inpRadius" type="range" min="0.05" max="0.24" step="0.01" value="0.12" /></label>
+      <label class="control-item"><span>Bükme Alanı: <b id="valSpread">2.8x</b></span><input id="inpSpread" type="range" min="1.6" max="4.0" step="0.1" value="2.8" /></label>
+      <label class="control-item"><span>Zoom: <b id="valZoom">1.0x</b></span><input id="inpZoom" type="range" min="0.8" max="2.0" step="0.05" value="1.0" /></label>
+      <label class="control-item"><span>IPD Kaydırma: <b id="valIpd">0.00</b></span><input id="inpIpd" type="range" min="-0.06" max="0.06" step="0.005" value="0.00" /></label>
+      <label class="checkbox-row"><input id="inpAuto" type="checkbox" checked /><span>Otomatik A/B Demo (Her 4 sn'de Skotom ↔ Düzeltme)</span></label>
+    </div>
+    <button id="startBtn" class="primary">Kamerayı Başlat (VR Modu)</button>
+    <div id="errorMsg"></div>
+  </div>
+  <video id="cam" autoplay playsinline muted style="display:none;"></video>
+  <script>
+    const canvas = document.getElementById("glcanvas");
+    const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "high-performance" });
+    const video = document.getElementById("cam");
+    const overlay = document.getElementById("overlay");
+    const startBtn = document.getElementById("startBtn");
+    const settingsBtn = document.getElementById("settingsBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const badgeL = document.getElementById("badgeL");
+    const badgeR = document.getElementById("badgeR");
+    const inpRadius = document.getElementById("inpRadius");
+    const inpSpread = document.getElementById("inpSpread");
+    const inpZoom = document.getElementById("inpZoom");
+    const inpIpd = document.getElementById("inpIpd");
+    const inpAuto = document.getElementById("inpAuto");
+    const state = { running: false, mode: 1, radius: 0.12, spread: 2.8, zoom: 1.0, ipdShift: 0.0, autoDemo: true, lastAutoSwitch: 0 };
+
+    function syncInputs() {
+      state.radius = parseFloat(inpRadius.value);
+      state.spread = parseFloat(inpSpread.value);
+      state.zoom = parseFloat(inpZoom.value);
+      state.ipdShift = parseFloat(inpIpd.value);
+      state.autoDemo = inpAuto.checked;
+      document.getElementById("valRadius").textContent = state.radius.toFixed(2);
+      document.getElementById("valSpread").textContent = state.spread.toFixed(1) + "x";
+      document.getElementById("valZoom").textContent = state.zoom.toFixed(2) + "x";
+      document.getElementById("valIpd").textContent = state.ipdShift.toFixed(3);
+    }
+    [inpRadius, inpSpread, inpZoom, inpIpd, inpAuto].forEach(el => el.addEventListener("input", syncInputs));
+    syncInputs();
+
+    function updateBadges() {
+      const labels = [
+        { text: "MOD 0: NORMAL GÖRÜŞ", cls: "badge normal" },
+        { text: "MOD 1: SKOTOM (KÖR NOKTA)", cls: "badge scotoma" },
+        { text: "MOD 2: SMOOTHSTEP DÜZELTME", cls: "badge remap" }
+      ];
+      const cur = labels[state.mode];
+      badgeL.textContent = cur.text; badgeL.className = cur.cls;
+      badgeR.textContent = cur.text; badgeR.className = cur.cls;
+    }
+
+    const vsSource = `attribute vec2 aPos; varying vec2 vUv; void main() { vUv = aPos * 0.5 + 0.5; vUv.y = 1.0 - vUv.y; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+    const fsSource = `
+      precision highp float;
+      varying vec2 vUv;
+      uniform sampler2D uTex;
+      uniform float uEyeAspect, uVidAspect, uRadius, uSpread, uZoom, uIpdOffset;
+      uniform int uMode;
+      vec2 toVideoUv(vec2 uv) {
+        vec2 p = (uv - 0.5) / uZoom;
+        p.x += uIpdOffset;
+        if (uVidAspect > uEyeAspect) p.x *= (uEyeAspect / uVidAspect);
+        else p.y *= (uVidAspect / uEyeAspect);
+        return p + 0.5;
+      }
+      void main() {
+        vec2 center = vec2(0.5, 0.5);
+        vec2 d = vUv - center;
+        d.x *= uEyeAspect;
+        float r = length(d);
+        float rS = uRadius;
+        float rOut = min(0.55, rS * uSpread);
+        vec2 mappedUv = vUv;
+        if (uMode == 2 && r >= rS && r < rOut) {
+          float t = (r - rS) / max(rOut - rS, 0.0001);
+          float s = t * t * (3.0 - 2.0 * t);
+          float rSrc = mix(t, s, 0.65) * rOut;
+          vec2 dir = d / max(r, 0.0001);
+          vec2 dSrc = dir * rSrc;
+          mappedUv = center + vec2(dSrc.x / uEyeAspect, dSrc.y);
+        }
+        vec2 sampleUv = toVideoUv(mappedUv);
+        vec4 color = vec4(0.0, 0.0, 0.0, 1.0);
+        if (sampleUv.x >= 0.0 && sampleUv.x <= 1.0 && sampleUv.y >= 0.0 && sampleUv.y <= 1.0) color = texture2D(uTex, sampleUv);
+        if (uMode == 1 || uMode == 2) {
+          float edge = smoothstep(rS - 0.015, rS + 0.008, r);
+          color.rgb = mix(vec3(0.08, 0.08, 0.09), color.rgb, edge);
+          if (uMode == 2) {
+            float ring = smoothstep(0.005, 0.0, abs(r - rS));
+            color.rgb = mix(color.rgb, vec3(0.25, 0.85, 0.45), ring * 0.35);
+          }
+        }
+        float vig = smoothstep(0.68, 0.46, length((vUv - 0.5) * vec2(uEyeAspect, 1.0)));
+        color.rgb *= mix(0.2, 1.0, vig);
+        gl_FragColor = color;
+      }
+    `;
+
+    function compile(type, src) { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSource));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSource));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, "aPos");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const loc = {
+      eyeAspect: gl.getUniformLocation(prog, "uEyeAspect"), vidAspect: gl.getUniformLocation(prog, "uVidAspect"),
+      radius: gl.getUniformLocation(prog, "uRadius"), spread: gl.getUniformLocation(prog, "uSpread"),
+      zoom: gl.getUniformLocation(prog, "uZoom"), ipdOffset: gl.getUniformLocation(prog, "uIpdOffset"),
+      mode: gl.getUniformLocation(prog, "uMode")
+    };
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function render(now) {
+      if (!state.running) return;
+      requestAnimationFrame(render);
+      if (state.autoDemo && now - state.lastAutoSwitch > 4000) {
+        state.mode = (state.mode === 1) ? 2 : 1;
+        state.lastAutoSwitch = now;
+        updateBadges();
+      }
+      if (video.readyState >= video.HAVE_CURRENT_DATA) {
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      }
+      const halfW = Math.floor(canvas.width / 2), h = canvas.height;
+      const eyeAspect = halfW / Math.max(h, 1);
+      const vidAspect = (video.videoWidth || 16) / (video.videoHeight || 9);
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(loc.eyeAspect, eyeAspect); gl.uniform1f(loc.vidAspect, vidAspect);
+      gl.uniform1f(loc.radius, state.radius); gl.uniform1f(loc.spread, state.spread);
+      gl.uniform1f(loc.zoom, state.zoom); gl.uniform1i(loc.mode, state.mode);
+      gl.viewport(0, 0, halfW, h); gl.uniform1f(loc.ipdOffset, -state.ipdShift); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.viewport(halfW, 0, canvas.width - halfW, h); gl.uniform1f(loc.ipdOffset, state.ipdShift); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    startBtn.addEventListener("click", async () => {
+      errorMsg.textContent = "";
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, min: 30 } } });
+        video.srcObject = stream;
+        await video.play();
+        overlay.style.display = "none";
+        settingsBtn.style.display = "block";
+        state.running = true;
+        state.lastAutoSwitch = performance.now();
+        updateBadges();
+        requestAnimationFrame(render);
+      } catch (err) {
+        errorMsg.textContent = "Kamera açılamadı: " + err.message;
+      }
+    });
+    canvas.addEventListener("click", () => { state.autoDemo = false; inpAuto.checked = false; state.mode = (state.mode + 1) % 3; updateBadges(); });
+    window.addEventListener("keydown", (e) => { if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); state.autoDemo = false; inpAuto.checked = false; state.mode = (state.mode + 1) % 3; updateBadges(); } });
+    settingsBtn.addEventListener("click", (e) => { e.stopPropagation(); overlay.style.display = "flex"; });
+  </script>
+</body>
+</html>
