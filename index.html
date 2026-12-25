@@ -6,29 +6,35 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Skotom VR" />
-  <title>Skotom Dinamik Görüş Haritalama - VR Prototip</title>
+  <title>Skotom Hibrit Görüş Haritalama - VR Prototip</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; touch-action: manipulation; }
     canvas { display: block; width: 100vw; height: 100vh; }
-    #overlay { position: fixed; inset: 0; background: rgba(10, 12, 16, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 18px; z-index: 20; text-align: center; }
-    #overlay h1 { font-size: 19px; font-weight: 700; color: #38bdf8; }
-    #overlay p { font-size: 12.5px; color: #cbd5e1; max-width: 470px; line-height: 1.4; }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; width: 100%; max-width: 470px; background: rgba(255,255,255,0.06); padding: 12px 14px; border-radius: 12px; text-align: left; }
-    .control-item { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #e2e8f0; }
+    #overlay { position: fixed; inset: 0; background: rgba(10, 12, 16, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; z-index: 20; text-align: center; overflow-y: auto; }
+    #overlay h1 { font-size: 18px; font-weight: 700; color: #38bdf8; }
+    #overlay p { font-size: 12px; color: #cbd5e1; max-width: 490px; line-height: 1.4; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 14px; width: 100%; max-width: 490px; background: rgba(255,255,255,0.06); padding: 12px 14px; border-radius: 12px; text-align: left; }
+    .control-item { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #e2e8f0; }
     .control-item input[type="range"] { width: 100%; accent-color: #38bdf8; }
-    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
-    button.primary { background: #16a34a; color: #fff; border: none; padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    button.secondary { background: #0284c7; color: #fff; border: none; padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .checkbox-row { grid-column: span 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: #f8fafc; padding-top: 4px; flex-wrap: wrap; }
+    .checkbox-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+    button.primary { background: #16a34a; color: #fff; border: none; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.face { background: #9333ea; color: #fff; border: none; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #0284c7; color: #fff; border: none; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.ghost { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25); padding: 6px 10px; border-radius: 8px; font-size: 11.5px; cursor: pointer; }
     .hud-eye { position: fixed; bottom: 12px; width: 50vw; display: flex; justify-content: center; pointer-events: none; z-index: 10; }
     #hud-left { left: 0; } #hud-right { right: 0; }
-    .badge { background: rgba(0, 0, 0, 0.65); border: 1px solid rgba(255, 255, 255, 0.2); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+    .badge { background: rgba(0, 0, 0, 0.68); border: 1px solid rgba(255, 255, 255, 0.2); padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.3px; }
     .badge.scotoma { color: #f87171; border-color: rgba(248,113,113,0.5); }
     .badge.remap   { color: #4ade80; border-color: rgba(74,222,128,0.5); }
     .badge.patient { color: #38bdf8; border-color: rgba(56,189,248,0.6); }
+    .badge.facem   { color: #d8b4fe; border-color: rgba(216,180,254,0.65); }
     .badge.normal  { color: #94a3b8; }
     #settingsBtn { position: fixed; top: 10px; right: 10px; z-index: 15; background: rgba(0,0,0,0.55); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 6px 10px; font-size: 12px; display: none; }
-    #errorMsg { color: #f87171; font-size: 12px; max-width: 420px; }
+    #statusMsg { color: #94a3b8; font-size: 11.5px; min-height: 16px; }
+    #errorMsg { color: #f87171; font-size: 12px; max-width: 440px; }
   </style>
 </head>
 <body>
@@ -38,34 +44,43 @@
   <button id="settingsBtn">Ayarlar</button>
 
   <div id="overlay">
-    <h1>Skotom PRL Kemer Haritalama (VR)</h1>
+    <h1>Skotom Hibrit Görüş Haritalama (VR)</h1>
     <p>
-      <b>Gerçek Hasta (Okuma) Modu:</b> Harfleri parçalamadan üstteki sağlam retinaya (PRL) net kavisle taşır.<br/>
-      <b>Jüri A/B Demo:</b> Her 4 saniyede bir Skotom (okunamıyor) ↔ PRL Kemer Düzeltme (okunuyor) geçişi yapar.
+      <b>PRL Okuma:</b> Metni parçalamadan üst kemere taşır.
+      <b>Yüz Modu (Bükmesiz PRL):</b> Yüzü algılayıp oranını hiç bozmadan üstteki sağlam alana taşır.
     </p>
     <div class="controls">
       <label class="control-item"><span>Skotom Yarıçapı: <b id="valRadius">0.12</b></span><input id="inpRadius" type="range" min="0.06" max="0.20" step="0.01" value="0.12" /></label>
       <label class="control-item"><span>Kemer Genişliği: <b id="valSpread">1.9x</b></span><input id="inpSpread" type="range" min="1.2" max="3.0" step="0.1" value="1.9" /></label>
       <label class="control-item"><span>Zoom: <b id="valZoom">1.0x</b></span><input id="inpZoom" type="range" min="0.8" max="2.0" step="0.05" value="1.0" /></label>
       <label class="control-item"><span>IPD Kaydırma: <b id="valIpd">0.00</b></span><input id="inpIpd" type="range" min="-0.06" max="0.06" step="0.005" value="0.00" /></label>
+      <div class="checkbox-row">
+        <label><input id="inpFaceMask" type="checkbox" checked /><span>Yüz Modunda Kör Nokta Simülasyonu</span></label>
+        <button id="camToggleBtn" class="ghost">Kamera: Arka</button>
+      </div>
     </div>
     <div class="btn-row">
-      <button id="startPatientBtn" class="primary">Gerçek Hasta (PRL Okuma)</button>
-      <button id="startDemoBtn" class="secondary">Jüri A/B Demo Modu</button>
+      <button id="startFaceBtn" class="face">Mod 4: Yüz Modu (Bükmesiz PRL)</button>
+      <button id="startPatientBtn" class="primary">Mod 3: PRL Okuma</button>
+      <button id="startDemoBtn" class="secondary">Jüri A/B Demo</button>
     </div>
+    <div id="statusMsg"></div>
     <div id="errorMsg"></div>
   </div>
 
   <video id="cam" autoplay playsinline muted style="display:none;"></video>
 
-  <script>
+  <script type="module">
     const canvas = document.getElementById("glcanvas");
     const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "high-performance" });
     const video = document.getElementById("cam");
     const overlay = document.getElementById("overlay");
+    const startFaceBtn = document.getElementById("startFaceBtn");
     const startPatientBtn = document.getElementById("startPatientBtn");
     const startDemoBtn = document.getElementById("startDemoBtn");
+    const camToggleBtn = document.getElementById("camToggleBtn");
     const settingsBtn = document.getElementById("settingsBtn");
+    const statusMsg = document.getElementById("statusMsg");
     const errorMsg = document.getElementById("errorMsg");
     const badgeL = document.getElementById("badgeL");
     const badgeR = document.getElementById("badgeR");
@@ -73,32 +88,78 @@
     const inpSpread = document.getElementById("inpSpread");
     const inpZoom = document.getElementById("inpZoom");
     const inpIpd = document.getElementById("inpIpd");
+    const inpFaceMask = document.getElementById("inpFaceMask");
 
-    const state = { running: false, streamStarted: false, mode: 3, radius: 0.12, spread: 1.9, zoom: 1.0, ipdShift: 0.0, autoDemo: false, lastAutoSwitch: 0 };
+    // mode: 0=Normal, 1=Skotom, 2=PRL Kemer A/B, 3=Gerçek Hasta Okuma, 4=Bükmesiz Yüz PRL
+    const state = {
+      running: false, stream: null, facingMode: "environment",
+      mode: 4, radius: 0.12, spread: 1.9, zoom: 1.0, ipdShift: 0.0,
+      faceMask: true, autoDemo: false, lastAutoSwitch: 0,
+      // Yüz takip durumu (EMA yumuşatmalı)
+      faceDetector: null, detectorLoading: false, detectorReady: false,
+      lastDetectTime: 0, faceDetected: false,
+      faceCx: 0.5, faceCy: 0.45, faceSize: 0.34,
+      targetCx: 0.5, targetCy: 0.45, targetSize: 0.34
+    };
 
     function syncInputs() {
       state.radius = parseFloat(inpRadius.value);
       state.spread = parseFloat(inpSpread.value);
       state.zoom = parseFloat(inpZoom.value);
       state.ipdShift = parseFloat(inpIpd.value);
+      state.faceMask = inpFaceMask.checked;
       document.getElementById("valRadius").textContent = state.radius.toFixed(2);
       document.getElementById("valSpread").textContent = state.spread.toFixed(1) + "x";
       document.getElementById("valZoom").textContent = state.zoom.toFixed(2) + "x";
       document.getElementById("valIpd").textContent = state.ipdShift.toFixed(3);
     }
-    [inpRadius, inpSpread, inpZoom, inpIpd].forEach(el => el.addEventListener("input", syncInputs));
+    [inpRadius, inpSpread, inpZoom, inpIpd, inpFaceMask].forEach(el => el.addEventListener("input", syncInputs));
     syncInputs();
 
     function updateBadges() {
+      const faceLabel = state.faceDetected
+        ? "MOD 4: YÜZ ALGıLANDI (BÜKMESİZ PRL)"
+        : (state.detectorReady ? "MOD 4: YÜZ ARANIYOR (BÜKMESİZ PRL)" : "MOD 4: YÜZ MODU (MODEL YÜKLENİYOR...)");
       const labels = [
         { text: "MOD 0: NORMAL GÖRÜŞ", cls: "badge normal" },
         { text: "MOD 1: SKOTOM (OKUNAMIYOR)", cls: "badge scotoma" },
         { text: "MOD 2: PRL KEMER DÜZELTME", cls: "badge remap" },
-        { text: "MOD 3: GERÇEK HASTA (PRL OKUMA)", cls: "badge patient" }
+        { text: "MOD 3: GERÇEK HASTA (PRL OKUMA)", cls: "badge patient" },
+        { text: faceLabel, cls: "badge facem" }
       ];
       const cur = labels[state.mode];
       badgeL.textContent = cur.text; badgeL.className = cur.cls;
       badgeR.textContent = cur.text; badgeR.className = cur.cls;
+    }
+
+    async function ensureFaceDetector() {
+      if (state.detectorReady || state.detectorLoading) return;
+      state.detectorLoading = true;
+      statusMsg.textContent = "Yüz algılama modeli yükleniyor...";
+      try {
+        const visionMod = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+        const { FaceDetector, FilesetResolver } = visionMod;
+        const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+        const modelUrl = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+        try {
+          state.faceDetector = await FaceDetector.createFromOptions(vision, {
+            baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
+            runningMode: "VIDEO", minDetectionConfidence: 0.45
+          });
+        } catch {
+          state.faceDetector = await FaceDetector.createFromOptions(vision, {
+            baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
+            runningMode: "VIDEO", minDetectionConfidence: 0.45
+          });
+        }
+        state.detectorReady = true;
+        statusMsg.textContent = "Yüz algılama modeli hazır.";
+      } catch (e) {
+        statusMsg.textContent = "Yüz modeli yüklenemedi, merkez bükmesiz taşıma aktif.";
+      } finally {
+        state.detectorLoading = false;
+        updateBadges();
+      }
     }
 
     const vsSource = `attribute vec2 aPos; varying vec2 vUv; void main() { vUv = aPos * 0.5 + 0.5; vUv.y = 1.0 - vUv.y; gl_Position = vec4(aPos, 0.0, 1.0); }`;
@@ -108,6 +169,10 @@
       uniform sampler2D uTex;
       uniform float uEyeAspect, uVidAspect, uRadius, uSpread, uZoom, uIpdOffset;
       uniform int uMode;
+      uniform int uFaceMask;
+      uniform int uFaceFound;
+      uniform vec2 uFaceCenter;
+      uniform float uFaceHalfSize;
 
       vec2 toVideoUv(vec2 uv) {
         vec2 p = (uv - 0.5) / uZoom;
@@ -125,35 +190,62 @@
         float rS = uRadius;
         vec2 mappedUv = vUv;
 
-        // Yönlü PRL (Kemer) Haritalama:
-        // Merkezdeki metni parçalamadan, en-boy oranını koruyarak kör noktanın üstüne (PRL) taşır.
+        // MOD 2 & 3: Metin için Yönlü PRL Kemer Haritalama
         if (uMode == 2 || uMode == 3) {
           float sigmaX = max(rS * uSpread, 0.08);
           float hx = exp(-(d.x * d.x) / (2.0 * sigmaX * sigmaX));
-          // Okuma bandında (y: 0.20 - 0.80) dikey esneme = 0 (harf yüksekliği tamamen korunur)
           float hy = smoothstep(0.02, 0.20, vUv.y) * smoothstep(0.98, 0.80, vUv.y);
           float shiftY = (rS * 1.45) * hx * hy;
           mappedUv = vec2(vUv.x, vUv.y + shiftY);
         }
 
+        // Arka plan görüntüsü (Mod 4'te sıfır bükme!)
         vec2 sampleUv = toVideoUv(mappedUv);
         vec4 color = vec4(0.0, 0.0, 0.0, 1.0);
         if (sampleUv.x >= 0.0 && sampleUv.x <= 1.0 && sampleUv.y >= 0.0 && sampleUv.y <= 1.0) {
           color = texture2D(uTex, sampleUv);
         }
 
-        // Gerçek Hasta (Okuma) Modunda metin netliği için kontrast desteği
         if (uMode == 3) {
           color.rgb = clamp((color.rgb - 0.5) * 1.25 + 0.5, 0.0, 1.0);
         }
 
-        // Yalnızca Jüri Simülasyon modlarında (Mod 1 ve Mod 2) yapay siyah kör nokta göster
-        if (uMode == 1 || uMode == 2) {
+        // Kör nokta simülasyonu (Mod 1, Mod 2 veya Mod 4'te kutucuk açıksa)
+        if (uMode == 1 || uMode == 2 || (uMode == 4 && uFaceMask == 1)) {
           float edge = smoothstep(rS - 0.015, rS + 0.008, r);
           color.rgb = mix(vec3(0.08, 0.08, 0.09), color.rgb, edge);
           if (uMode == 2) {
             float ring = smoothstep(0.005, 0.0, abs(r - rS));
             color.rgb = mix(color.rgb, vec3(0.25, 0.85, 0.45), ring * 0.45);
+          }
+        }
+
+        // MOD 4: Bükmesiz Yüz Taşıma (Rigid PRL Relocation Window)
+        if (uMode == 4) {
+          // Pencereyi kör noktanın hemen üstündeki sağlam retina (PRL) alanına yerleştir
+          float winHalf = 0.155;
+          float winY = clamp(0.5 - rS - winHalf - 0.018, 0.175, 0.27);
+          vec2 winCenter = vec2(0.5 - uIpdOffset * 0.35, winY);
+          vec2 dWin = vec2((vUv.x - winCenter.x) * uEyeAspect, vUv.y - winCenter.y);
+
+          // Yuvarlatılmış kare SDF (1:1 fiziksel oran -> sıfır esneme)
+          float cornerR = 0.032;
+          vec2 q = abs(dWin) - vec2(winHalf - cornerR);
+          float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - cornerR;
+
+          if (sdf < 0.007) {
+            vec2 local = dWin / winHalf;
+            vec2 faceUv = uFaceCenter + vec2(local.x * uFaceHalfSize / uVidAspect, local.y * uFaceHalfSize);
+            vec4 faceCol = vec4(0.05, 0.05, 0.07, 1.0);
+            if (faceUv.x >= 0.0 && faceUv.x <= 1.0 && faceUv.y >= 0.0 && faceUv.y <= 1.0) {
+              faceCol = texture2D(uTex, faceUv);
+              faceCol.rgb = clamp((faceCol.rgb - 0.5) * 1.12 + 0.5, 0.0, 1.0);
+            }
+            float inside = smoothstep(0.003, -0.003, sdf);
+            float border = smoothstep(0.007, 0.002, abs(sdf));
+            vec3 borderCol = (uFaceFound == 1) ? vec3(0.75, 0.45, 1.0) : vec3(0.35, 0.75, 0.95);
+            color.rgb = mix(color.rgb, faceCol.rgb, inside);
+            color.rgb = mix(color.rgb, borderCol, border * 0.85);
           }
         }
 
@@ -188,7 +280,9 @@
       eyeAspect: gl.getUniformLocation(prog, "uEyeAspect"), vidAspect: gl.getUniformLocation(prog, "uVidAspect"),
       radius: gl.getUniformLocation(prog, "uRadius"), spread: gl.getUniformLocation(prog, "uSpread"),
       zoom: gl.getUniformLocation(prog, "uZoom"), ipdOffset: gl.getUniformLocation(prog, "uIpdOffset"),
-      mode: gl.getUniformLocation(prog, "uMode")
+      mode: gl.getUniformLocation(prog, "uMode"), faceMask: gl.getUniformLocation(prog, "uFaceMask"),
+      faceFound: gl.getUniformLocation(prog, "uFaceFound"), faceCenter: gl.getUniformLocation(prog, "uFaceCenter"),
+      faceHalfSize: gl.getUniformLocation(prog, "uFaceHalfSize")
     };
 
     function resize() {
@@ -199,27 +293,86 @@
     window.addEventListener("resize", resize);
     resize();
 
+    function detectFaceStep(now) {
+      if (state.mode !== 4 || !state.detectorReady || !state.faceDetector) return;
+      if (video.readyState < video.HAVE_CURRENT_DATA || video.videoWidth === 0) return;
+      if (now - state.lastDetectTime < 55) return; // ~18 FPS algılama -> 60 FPS akıcı render
+      state.lastDetectTime = now;
+      try {
+        const res = state.faceDetector.detectForVideo(video, now);
+        const dets = res && res.detections ? res.detections : [];
+        if (dets.length > 0) {
+          // En büyük (en yakın) yüzü seç
+          let best = dets[0];
+          for (const d of dets) {
+            if (d.boundingBox.width * d.boundingBox.height > best.boundingBox.width * best.boundingBox.height) best = d;
+          }
+          const b = best.boundingBox;
+          const vw = video.videoWidth, vh = video.videoHeight;
+          const vidAspect = vw / vh;
+          state.targetCx = (b.originX + b.width * 0.5) / vw;
+          state.targetCy = (b.originY + b.height * 0.48) / vh;
+          const physW = (b.width / vw) * vidAspect;
+          const physH = b.height / vh;
+          state.targetSize = Math.min(0.48, Math.max(0.16, Math.max(physW, physH) * 0.72));
+          if (!state.faceDetected) { state.faceDetected = true; updateBadges(); }
+        } else {
+          if (state.faceDetected) { state.faceDetected = false; updateBadges(); }
+        }
+      } catch {}
+    }
+
     function render(now) {
       if (!state.running) return;
       requestAnimationFrame(render);
+
       if (state.autoDemo && now - state.lastAutoSwitch > 4000) {
         state.mode = (state.mode === 1) ? 2 : 1;
         state.lastAutoSwitch = now;
         updateBadges();
       }
+
+      detectFaceStep(now);
+      // Titremeyi engellemek için yumuşak takip (EMA)
+      const alpha = 0.22;
+      state.faceCx += (state.targetCx - state.faceCx) * alpha;
+      state.faceCy += (state.targetCy - state.faceCy) * alpha;
+      state.faceSize += (state.targetSize - state.faceSize) * alpha;
+
       if (video.readyState >= video.HAVE_CURRENT_DATA) {
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
       }
+
       const halfW = Math.floor(canvas.width / 2), h = canvas.height;
       const eyeAspect = halfW / Math.max(h, 1);
       const vidAspect = (video.videoWidth || 16) / (video.videoHeight || 9);
+
       gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(loc.eyeAspect, eyeAspect); gl.uniform1f(loc.vidAspect, vidAspect);
       gl.uniform1f(loc.radius, state.radius); gl.uniform1f(loc.spread, state.spread);
       gl.uniform1f(loc.zoom, state.zoom); gl.uniform1i(loc.mode, state.mode);
+      gl.uniform1i(loc.faceMask, state.faceMask ? 1 : 0);
+      gl.uniform1i(loc.faceFound, state.faceDetected ? 1 : 0);
+      gl.uniform2f(loc.faceCenter, state.faceCx, state.faceCy);
+      gl.uniform1f(loc.faceHalfSize, state.faceSize);
+
       gl.viewport(0, 0, halfW, h); gl.uniform1f(loc.ipdOffset, -state.ipdShift); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.viewport(halfW, 0, canvas.width - halfW, h); gl.uniform1f(loc.ipdOffset, state.ipdShift); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    async function startStream() {
+      if (state.stream) {
+        state.stream.getTracks().forEach(t => t.stop());
+        state.stream = null;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: state.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, min: 30 } }
+      });
+      state.stream = stream;
+      video.srcObject = stream;
+      await video.play();
     }
 
     async function launch(mode, autoDemo) {
@@ -228,20 +381,13 @@
       state.autoDemo = autoDemo;
       state.lastAutoSwitch = performance.now();
       updateBadges();
+      if (mode === 4) ensureFaceDetector();
 
-      if (!state.streamStarted) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, min: 30 } }
-          });
-          video.srcObject = stream;
-          await video.play();
-          state.streamStarted = true;
-        } catch (err) {
-          errorMsg.textContent = "Kamera açılamadı: " + err.message;
-          return;
-        }
+      try {
+        if (!state.stream) await startStream();
+      } catch (err) {
+        errorMsg.textContent = "Kamera açılamadı: " + err.message;
+        return;
       }
       overlay.style.display = "none";
       settingsBtn.style.display = "block";
@@ -251,19 +397,30 @@
       }
     }
 
+    camToggleBtn.addEventListener("click", async () => {
+      state.facingMode = (state.facingMode === "environment") ? "user" : "environment";
+      camToggleBtn.textContent = "Kamera: " + (state.facingMode === "environment" ? "Arka" : "Ön");
+      if (state.stream) {
+        try { await startStream(); } catch (err) { errorMsg.textContent = "Kamera değiştirilemedi: " + err.message; }
+      }
+    });
+
+    startFaceBtn.addEventListener("click", () => launch(4, false));
     startPatientBtn.addEventListener("click", () => launch(3, false));
     startDemoBtn.addEventListener("click", () => launch(1, true));
 
     canvas.addEventListener("click", () => {
       state.autoDemo = false;
-      state.mode = (state.mode + 1) % 4;
+      state.mode = (state.mode + 1) % 5;
+      if (state.mode === 4) ensureFaceDetector();
       updateBadges();
     });
     window.addEventListener("keydown", (e) => {
       if (e.code === "Space" || e.code === "Enter") {
         e.preventDefault();
         state.autoDemo = false;
-        state.mode = (state.mode + 1) % 4;
+        state.mode = (state.mode + 1) % 5;
+        if (state.mode === 4) ensureFaceDetector();
         updateBadges();
       }
     });
